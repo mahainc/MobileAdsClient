@@ -142,6 +142,7 @@
         private lazy var contentView: MediaView = {
             let view = MediaView()
             view.translatesAutoresizingMaskIntoConstraints = false
+            view.layer.cornerRadius = 8
             view.layer.masksToBounds = true
 
             return view
