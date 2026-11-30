@@ -54,6 +54,7 @@
             // or height cropping (AdMob policy). Fit avoids any crop if the box and
             // creative ratios momentarily differ (e.g. before the swap on first bind).
             view.contentMode = .scaleAspectFit
+            view.layer.cornerRadius = NativeMediaLayout.cornerRadius
             view.layer.masksToBounds = true
             return view
         }()

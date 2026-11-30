@@ -31,7 +31,7 @@
             let view = MediaView()
             view.translatesAutoresizingMaskIntoConstraints = false
             view.contentMode = .scaleAspectFill
-            view.layer.cornerRadius = 8
+            view.layer.cornerRadius = NativeMediaLayout.cornerRadius
             view.layer.masksToBounds = true
             view.clipsToBounds = true
             view.setContentHuggingPriority(.defaultHigh, for: .vertical)

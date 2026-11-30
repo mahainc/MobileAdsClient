@@ -1,0 +1,19 @@
+{
+  "path": "Sources/MobileAdsClientUI/Native/NativeMediaLayout.swift",
+  "history": [
+    {
+      "markers": 0,
+      "decls_digest": "6c07473d33d5559721c751071de11a670c25dc0a30ec165ca863ade257409784",
+      "late": true
+    }
+  ],
+  "decls": [
+    {
+      "kind": "enum",
+      "name": "NativeMediaLayout",
+      "signature": "()"
+    }
+  ],
+  "decls_digest": "6c07473d33d5559721c751071de11a670c25dc0a30ec165ca863ade257409784",
+  "markers": 0
+}
