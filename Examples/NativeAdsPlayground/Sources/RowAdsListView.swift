@@ -55,6 +55,7 @@ struct RowAdsListView: View {
         case .inline:         return "Inline (CTA on the right)"
         case .stacked:        return "Stacked (CTA below)"
         case .stackedFullCTA: return "Stacked (full-width CTA)"
+        case .stackedFullWidth: return "Stacked (full-width body + CTA)"
         }
     }
 }

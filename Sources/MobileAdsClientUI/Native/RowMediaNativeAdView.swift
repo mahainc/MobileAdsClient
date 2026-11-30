@@ -3,9 +3,9 @@
 //  MobileAdsClient
 //
 //  Row-shaped native ad renderer with a 16:9 `MediaView` block above the
-//  icon / headline / body / CTA row. Mirrors `RowNativeAdView`'s three
-//  layouts (`.inline` / `.stacked` / `.stackedFullCTA`); the only structural
-//  delta is the outer vertical stack `[mediaView, rowContent]`.
+//  icon / headline / body / CTA row. Mirrors `RowNativeAdView`'s four layouts
+//  (`.inline` / `.stacked` / `.stackedFullCTA` / `.stackedFullWidth`); the only
+//  structural delta is the outer vertical stack `[mediaView, rowContent]`.
 //
 
 #if canImport(UIKit)
@@ -219,6 +219,8 @@
                     setupStackedLayout(textStack: textStack)
                 case .stackedFullCTA:
                     setupStackedFullCTALayout(textStack: textStack)
+                case .stackedFullWidth:
+                    setupStackedFullWidthLayout(textStack: textStack, bodyContainer: bodyContainer)
             }
         }
 
@@ -229,29 +231,7 @@
             row.alignment = .center
             row.translatesAutoresizingMaskIntoConstraints = false
 
-            let outer = UIStackView(arrangedSubviews: [adMediaView, row])
-            outer.axis = .vertical
-            outer.spacing = mediaToRowSpacing
-            outer.alignment = .fill
-            outer.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(outer)
-
-            NSLayoutConstraint.activate([
-                outer.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
-                outer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: insets.left),
-                outer.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -insets.right),
-                outer.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom),
-
-                makeMediaHeightConstraint(),
-
-                adIconImageView.widthAnchor.constraint(equalToConstant: configuration.metrics.iconSize.width)
-                    .priority(UILayoutPriority(999)),
-                adIconImageView.heightAnchor.constraint(equalToConstant: configuration.metrics.iconSize.height)
-                    .priority(UILayoutPriority(999)),
-
-                actionButton.heightAnchor.constraint(greaterThanOrEqualToConstant: configuration.metrics.ctaMinHeight)
-                    .priority(UILayoutPriority(999)),
-            ])
+            pinMediaColumn(above: row)
         }
 
         private func setupStackedLayout(textStack: UIStackView) {
@@ -263,45 +243,13 @@
             self.stackedTextStack = textStack
             updateCTASpacing()
 
-            let innerRow = UIStackView(arrangedSubviews: [adIconImageView, textStack])
-            innerRow.axis = .horizontal
-            innerRow.spacing = configuration.metrics.horizontalSpacing
-            innerRow.alignment = .top
-            innerRow.translatesAutoresizingMaskIntoConstraints = false
-
-            let outer = UIStackView(arrangedSubviews: [adMediaView, innerRow])
-            outer.axis = .vertical
-            outer.spacing = mediaToRowSpacing
-            outer.alignment = .fill
-            outer.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(outer)
-
-            NSLayoutConstraint.activate([
-                outer.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
-                outer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: insets.left),
-                outer.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -insets.right),
-                outer.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom),
-
-                makeMediaHeightConstraint(),
-
-                adIconImageView.widthAnchor.constraint(equalToConstant: configuration.metrics.iconSize.width)
-                    .priority(UILayoutPriority(999)),
-                adIconImageView.heightAnchor.constraint(equalToConstant: configuration.metrics.iconSize.height)
-                    .priority(UILayoutPriority(999)),
-
-                actionButton.heightAnchor.constraint(greaterThanOrEqualToConstant: configuration.metrics.ctaMinHeight)
-                    .priority(UILayoutPriority(999)),
-            ])
+            pinMediaColumn(above: makeIconRow(textStack: textStack, alignment: .top))
         }
 
         private func setupStackedFullCTALayout(textStack: UIStackView) {
             actionButton.setContentHuggingPriority(.defaultLow, for: .horizontal)
 
-            let innerRow = UIStackView(arrangedSubviews: [adIconImageView, textStack])
-            innerRow.axis = .horizontal
-            innerRow.spacing = configuration.metrics.horizontalSpacing
-            innerRow.alignment = .top
-            innerRow.translatesAutoresizingMaskIntoConstraints = false
+            let innerRow = makeIconRow(textStack: textStack, alignment: .top)
 
             // Mirror RowNativeAdView's stackedFullCTA: a V-stack of [icon+text row, CTA]
             // with a fixed 10pt gap before the full-width CTA.
@@ -311,20 +259,54 @@
             rowAndCTA.alignment = .fill
             rowAndCTA.translatesAutoresizingMaskIntoConstraints = false
 
-            let outer = UIStackView(arrangedSubviews: [adMediaView, rowAndCTA])
+            pinMediaColumn(above: rowAndCTA)
+        }
+
+        private func setupStackedFullWidthLayout(textStack: UIStackView, bodyContainer: UIView) {
+            actionButton.setContentHuggingPriority(.defaultLow, for: .horizontal)
+
+            // The body leaves the text column so it spans the full width below the icon.
+            textStack.removeArrangedSubview(bodyContainer)
+            let innerRow = makeIconRow(textStack: textStack, alignment: .center)
+
+            // A hidden body drops out with its spacing, so the CTA keeps a single 10pt gap.
+            let content = UIStackView(arrangedSubviews: [innerRow, bodyContainer, actionButton])
+            content.axis = .vertical
+            content.spacing = 10
+            content.alignment = .fill
+            content.translatesAutoresizingMaskIntoConstraints = false
+
+            pinMediaColumn(above: content)
+        }
+
+        private func makeIconRow(textStack: UIStackView, alignment: UIStackView.Alignment) -> UIStackView {
+            let row = UIStackView(arrangedSubviews: [adIconImageView, textStack])
+            row.axis = .horizontal
+            row.spacing = configuration.metrics.horizontalSpacing
+            row.alignment = alignment
+            row.translatesAutoresizingMaskIntoConstraints = false
+            return row
+        }
+
+        /// Stacks the media block above `content`, adds the column and activates its constraints.
+        private func pinMediaColumn(above content: UIView) {
+            let outer = UIStackView(arrangedSubviews: [adMediaView, content])
             outer.axis = .vertical
             outer.spacing = mediaToRowSpacing
             outer.alignment = .fill
             outer.translatesAutoresizingMaskIntoConstraints = false
             addSubview(outer)
 
-            NSLayoutConstraint.activate([
-                outer.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
-                outer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: insets.left),
-                outer.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -insets.right),
-                outer.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom),
+            NSLayoutConstraint.activate(chromeConstraints(pinning: outer) + [makeMediaHeightConstraint()])
+        }
 
-                makeMediaHeightConstraint(),
+        /// Pins `container` inside the insets and sizes the icon and CTA from the metrics.
+        private func chromeConstraints(pinning container: UIView) -> [NSLayoutConstraint] {
+            [
+                container.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
+                container.leadingAnchor.constraint(equalTo: leadingAnchor, constant: insets.left),
+                container.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -insets.right),
+                container.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom),
 
                 adIconImageView.widthAnchor.constraint(equalToConstant: configuration.metrics.iconSize.width)
                     .priority(UILayoutPriority(999)),
@@ -333,7 +315,7 @@
 
                 actionButton.heightAnchor.constraint(greaterThanOrEqualToConstant: configuration.metrics.ctaMinHeight)
                     .priority(UILayoutPriority(999)),
-            ])
+            ]
         }
 
         /// Builds (once) the media height = width × multiplier constraint, stored so

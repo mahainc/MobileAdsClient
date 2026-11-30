@@ -3,8 +3,9 @@
 //  MobileAdsClient
 //
 //  Row-shaped native ad renderer suitable for in-feed / list insertion.
-//  Two layouts (`.inline` = CTA on the right, `.stacked` = CTA below) share
-//  the same NativeAd bindings and `NativeAdClient.AdStyle` theming.
+//  Four layouts (`.inline` = CTA on the right, `.stacked` = CTA below the text,
+//  `.stackedFullCTA` = full-width CTA, `.stackedFullWidth` = full-width body and
+//  CTA) share the same NativeAd bindings and `NativeAdClient.AdStyle` theming.
 //
 
 #if canImport(UIKit)
@@ -205,6 +206,8 @@
                     setupStackedLayout(textStack: textStack)
                 case .stackedFullCTA:
                     setupStackedFullCTALayout(textStack: textStack)
+                case .stackedFullWidth:
+                    setupStackedFullWidthLayout(textStack: textStack, bodyContainer: bodyContainer)
             }
         }
 
@@ -216,20 +219,7 @@
             row.translatesAutoresizingMaskIntoConstraints = false
             addSubview(row)
 
-            NSLayoutConstraint.activate([
-                row.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
-                row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: insets.left),
-                row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -insets.right),
-                row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom),
-
-                adIconImageView.widthAnchor.constraint(equalToConstant: configuration.metrics.iconSize.width)
-                    .priority(UILayoutPriority(999)),
-                adIconImageView.heightAnchor.constraint(equalToConstant: configuration.metrics.iconSize.height)
-                    .priority(UILayoutPriority(999)),
-
-                actionButton.heightAnchor.constraint(greaterThanOrEqualToConstant: configuration.metrics.ctaMinHeight)
-                    .priority(UILayoutPriority(999)),
-            ])
+            NSLayoutConstraint.activate(chromeConstraints(pinning: row))
         }
 
         private func setupStackedLayout(textStack: UIStackView) {
@@ -245,27 +235,10 @@
             self.stackedTextStack = textStack
             updateCTASpacing()
 
-            let outer = UIStackView(arrangedSubviews: [adIconImageView, textStack])
-            outer.axis = .horizontal
-            outer.spacing = configuration.metrics.horizontalSpacing
-            outer.alignment = .top
-            outer.translatesAutoresizingMaskIntoConstraints = false
+            let outer = makeIconRow(textStack: textStack, alignment: .top)
             addSubview(outer)
 
-            NSLayoutConstraint.activate([
-                outer.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
-                outer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: insets.left),
-                outer.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -insets.right),
-                outer.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom),
-
-                adIconImageView.widthAnchor.constraint(equalToConstant: configuration.metrics.iconSize.width)
-                    .priority(UILayoutPriority(999)),
-                adIconImageView.heightAnchor.constraint(equalToConstant: configuration.metrics.iconSize.height)
-                    .priority(UILayoutPriority(999)),
-
-                actionButton.heightAnchor.constraint(greaterThanOrEqualToConstant: configuration.metrics.ctaMinHeight)
-                    .priority(UILayoutPriority(999)),
-            ])
+            NSLayoutConstraint.activate(chromeConstraints(pinning: outer))
         }
 
         private func setupStackedFullCTALayout(textStack: UIStackView) {
@@ -275,11 +248,7 @@
 
             // Inner row: [icon | text column]. CTA is NOT inside textStack here —
             // it lives in the outer V-stack below this row.
-            let row = UIStackView(arrangedSubviews: [adIconImageView, textStack])
-            row.axis = .horizontal
-            row.spacing = configuration.metrics.horizontalSpacing
-            row.alignment = .top
-            row.translatesAutoresizingMaskIntoConstraints = false
+            let row = makeIconRow(textStack: textStack, alignment: .top)
 
             // Outer column: [icon+text row] above, [CTA] below. The CTA spans the
             // full container width including the area below the icon.
@@ -294,11 +263,43 @@
             // `updateCTASpacing()` doesn't apply when the CTA lives in the outer
             // V-stack; its fixed 10pt spacing handles the gap.
 
-            NSLayoutConstraint.activate([
-                outer.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
-                outer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: insets.left),
-                outer.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -insets.right),
-                outer.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom),
+            NSLayoutConstraint.activate(chromeConstraints(pinning: outer))
+        }
+
+        private func setupStackedFullWidthLayout(textStack: UIStackView, bodyContainer: UIView) {
+            actionButton.setContentHuggingPriority(.defaultLow, for: .horizontal)
+
+            // The body leaves the text column so it spans the full width below the icon.
+            textStack.removeArrangedSubview(bodyContainer)
+            let row = makeIconRow(textStack: textStack, alignment: .center)
+
+            // A hidden body drops out with its spacing, so the CTA keeps a single 10pt gap.
+            let outer = UIStackView(arrangedSubviews: [row, bodyContainer, actionButton])
+            outer.axis = .vertical
+            outer.spacing = 10
+            outer.alignment = .fill
+            outer.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(outer)
+
+            NSLayoutConstraint.activate(chromeConstraints(pinning: outer))
+        }
+
+        private func makeIconRow(textStack: UIStackView, alignment: UIStackView.Alignment) -> UIStackView {
+            let row = UIStackView(arrangedSubviews: [adIconImageView, textStack])
+            row.axis = .horizontal
+            row.spacing = configuration.metrics.horizontalSpacing
+            row.alignment = alignment
+            row.translatesAutoresizingMaskIntoConstraints = false
+            return row
+        }
+
+        /// Pins `container` inside the insets and sizes the icon and CTA from the metrics.
+        private func chromeConstraints(pinning container: UIView) -> [NSLayoutConstraint] {
+            [
+                container.topAnchor.constraint(equalTo: topAnchor, constant: insets.top),
+                container.leadingAnchor.constraint(equalTo: leadingAnchor, constant: insets.left),
+                container.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -insets.right),
+                container.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -insets.bottom),
 
                 adIconImageView.widthAnchor.constraint(equalToConstant: configuration.metrics.iconSize.width)
                     .priority(UILayoutPriority(999)),
@@ -307,7 +308,7 @@
 
                 actionButton.heightAnchor.constraint(greaterThanOrEqualToConstant: configuration.metrics.ctaMinHeight)
                     .priority(UILayoutPriority(999)),
-            ])
+            ]
         }
     }
 

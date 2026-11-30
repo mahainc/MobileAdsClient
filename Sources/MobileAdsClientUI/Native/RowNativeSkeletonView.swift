@@ -167,6 +167,18 @@ private struct RowNativeSkeletonChrome: View {
                     ctaPlaceholder
                         .frame(maxWidth: .infinity)
                 }
+            case .stackedFullWidth:
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .center, spacing: metrics.horizontalSpacing) {
+                        iconPlaceholder
+                        VStack(alignment: .leading, spacing: metrics.verticalSpacing) {
+                            headerLines
+                        }
+                    }
+                    bodyPlaceholder
+                    ctaPlaceholder
+                        .frame(maxWidth: .infinity)
+                }
         }
     }
 
@@ -179,50 +191,59 @@ private struct RowNativeSkeletonChrome: View {
     @ViewBuilder
     private func textColumn(includesCTA: Bool) -> some View {
         VStack(alignment: .leading, spacing: metrics.verticalSpacing) {
-            Text("Sponsored ad headline placeholder")
-                .font(_RowSkeletonHelpers.font(for: style.text.headlineFont))
-                .foregroundStyle(Color(uiColor: style.text.headline))
-                .lineLimit(1)
-
-            HStack(spacing: 6) {
-                Text("Advertiser name")
-                    .font(_RowSkeletonHelpers.font(for: style.text.sponsorFont))
-                    .foregroundStyle(Color(uiColor: style.text.sponsor))
-                    .lineLimit(1)
-
-                Text("Ad")
-                    .font(_RowSkeletonHelpers.font(for: style.attribution.font))
-                    .foregroundStyle(Color(uiColor: style.attribution.text))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(
-                        Color(uiColor: style.attribution.background),
-                        in: RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    )
-            }
-
-            switch bodyDisplay.mode {
-                case .hidden:
-                    EmptyView()
-                case .full:
-                    Text(
-                        "Body text placeholder with two lines of supporting copy that wraps naturally to fill the column width."
-                    )
-                    .font(_RowSkeletonHelpers.font(for: style.text.bodyFont))
-                    .foregroundStyle(Color(uiColor: style.text.body))
-                    .lineLimit(2)
-                case .truncated(let lines):
-                    Text("Body text placeholder for truncated mode, sized to fit the configured line count.")
-                        .font(_RowSkeletonHelpers.font(for: style.text.bodyFont))
-                        .foregroundStyle(Color(uiColor: style.text.body))
-                        .lineLimit(max(1, lines))
-            }
+            headerLines
+            bodyPlaceholder
 
             if includesCTA {
                 ctaPlaceholder
                     .padding(.top, max(0, 10 - metrics.verticalSpacing))
                     .frame(maxWidth: .infinity)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var headerLines: some View {
+        Text("Sponsored ad headline placeholder")
+            .font(_RowSkeletonHelpers.font(for: style.text.headlineFont))
+            .foregroundStyle(Color(uiColor: style.text.headline))
+            .lineLimit(1)
+
+        HStack(spacing: 6) {
+            Text("Advertiser name")
+                .font(_RowSkeletonHelpers.font(for: style.text.sponsorFont))
+                .foregroundStyle(Color(uiColor: style.text.sponsor))
+                .lineLimit(1)
+
+            Text("Ad")
+                .font(_RowSkeletonHelpers.font(for: style.attribution.font))
+                .foregroundStyle(Color(uiColor: style.attribution.text))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(
+                    Color(uiColor: style.attribution.background),
+                    in: RoundedRectangle(cornerRadius: 4, style: .continuous)
+                )
+        }
+    }
+
+    @ViewBuilder
+    private var bodyPlaceholder: some View {
+        switch bodyDisplay.mode {
+            case .hidden:
+                EmptyView()
+            case .full:
+                Text(
+                    "Body text placeholder with two lines of supporting copy that wraps naturally to fill the column width."
+                )
+                .font(_RowSkeletonHelpers.font(for: style.text.bodyFont))
+                .foregroundStyle(Color(uiColor: style.text.body))
+                .lineLimit(2)
+            case .truncated(let lines):
+                Text("Body text placeholder for truncated mode, sized to fit the configured line count.")
+                    .font(_RowSkeletonHelpers.font(for: style.text.bodyFont))
+                    .foregroundStyle(Color(uiColor: style.text.body))
+                    .lineLimit(max(1, lines))
         }
     }
 

@@ -54,6 +54,7 @@ struct RowMediaAdsListView: View {
         case .inline:         return "Media + Inline (CTA on the right)"
         case .stacked:        return "Media + Stacked (CTA below)"
         case .stackedFullCTA: return "Media + Stacked (full-width CTA)"
+        case .stackedFullWidth: return "Media + Stacked (full-width body + CTA)"
         }
     }
 }

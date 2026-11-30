@@ -595,6 +595,11 @@ extension NativeAdClient {
                 iconSize: CGSize(width: 64, height: 64),
                 ctaMinHeight: 44
             )
+            // Icon sits beside only the headline + advertiser lines, so it is smaller than `rowStacked`.
+            public static let rowStackedFullWidth = Metrics(
+                iconSize: CGSize(width: 50, height: 50),
+                ctaMinHeight: 44
+            )
             // Narrow grid-cell poster: small icon, tighter spacing, and a
             // rounder container so the 9:16 media hero reads as a card.
             public static let portrait = Metrics(
@@ -646,6 +651,17 @@ extension NativeAdClient {
                     case inline
                     case stacked
                     case stackedFullCTA
+                    /// Icon beside headline + advertiser; body and CTA each span the full width below.
+                    case stackedFullWidth
+
+                    /// Metrics a configuration falls back to when the caller passes none.
+                    var defaultMetrics: Metrics {
+                        switch self {
+                            case .inline: .row
+                            case .stacked, .stackedFullCTA: .rowStacked
+                            case .stackedFullWidth: .rowStackedFullWidth
+                        }
+                    }
                 }
 
                 public var mode: Mode
@@ -657,6 +673,7 @@ extension NativeAdClient {
                 public static let inline = Layout(mode: .inline)
                 public static let stacked = Layout(mode: .stacked)
                 public static let stackedFullCTA = Layout(mode: .stackedFullCTA)
+                public static let stackedFullWidth = Layout(mode: .stackedFullWidth)
             }
 
             public var style: Style
@@ -678,8 +695,7 @@ extension NativeAdClient {
                 self.insets = insets
                 // nil → layout-matched default so existing call sites that pass `.stacked`
                 // without an explicit `metrics:` still get the bigger icon / taller CTA.
-                let stackedLike = layout.mode == .stacked || layout.mode == .stackedFullCTA
-                self.metrics = metrics ?? (stackedLike ? .rowStacked : .row)
+                self.metrics = metrics ?? layout.mode.defaultMetrics
             }
 
             public static let `default` = Row()
@@ -717,14 +733,14 @@ extension NativeAdClient {
                 self.bodyDisplay = bodyDisplay
                 self.layout = layout
                 self.insets = insets
-                let stackedLike = layout.mode == .stacked || layout.mode == .stackedFullCTA
-                self.metrics = metrics ?? (stackedLike ? .rowStacked : .row)
+                self.metrics = metrics ?? layout.mode.defaultMetrics
             }
 
             public static let `default` = RowMedia()
             public static let inline = RowMedia(layout: .inline)
             public static let stacked = RowMedia(layout: .stacked)
             public static let stackedFullCTA = RowMedia(layout: .stackedFullCTA)
+            public static let stackedFullWidth = RowMedia(layout: .stackedFullWidth)
 
             public func hash(into hasher: inout Hasher) {
                 hasher.combine(bodyDisplay)
