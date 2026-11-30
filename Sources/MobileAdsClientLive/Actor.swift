@@ -35,23 +35,23 @@ final internal actor AdsManager {
 extension AdsManager {
     internal func shouldShowAd(
         _ adType: MobileAdsClient.AdType,
-        rules: [MobileAdsClient.AdRule],
         keywords: [String] = []
     ) async -> Bool {
         switch adType {
             case let .appOpen(adUnitID):
-                return await openAdManager.shouldShowAd(adUnitID, rules: rules, keywords: keywords)
+                return await openAdManager.shouldShowAd(adUnitID, keywords: keywords)
 
             case let .interstitial(adUnitID):
-                return await interstitialAdManager.shouldShowAd(adUnitID, rules: rules, keywords: keywords)
+                return await interstitialAdManager.shouldShowAd(adUnitID, keywords: keywords)
 
             case let .rewarded(adUnitID):
-                return await rewardedAdManager.shouldShowAd(adUnitID, rules: rules, keywords: keywords)
+                return await rewardedAdManager.shouldShowAd(adUnitID, keywords: keywords)
 
             case .nativeFullScreen:
                 // Native loads on demand at show time — no pool/preload to gate
-                // readiness on, so readiness is just whether the rules pass.
-                return await rules.allRulesSatisfied()
+                // readiness on, so it is always presentable here; the actual
+                // native load is handled separately by `ensureLoaded`.
+                return true
         }
     }
 
@@ -70,9 +70,6 @@ extension AdsManager {
         }
 
         let onColdLoad = Self.makeColdLoadEmitter(for: adType)
-        // A supplied handler takes over the post-dismiss preload decision, so the
-        // managers skip their built-in auto-warm for this show.
-        let suppress = onComplete != nil
 
         let outcome: MobileAdsClient.AdOutcome
         switch adType {
@@ -83,7 +80,6 @@ extension AdsManager {
                     keywords: keywords,
                     featureID: requester.featureID,
                     slotRef: requester.slotRef,
-                    suppressAutoReload: suppress,
                     onColdLoad: onColdLoad
                 )
                 outcome = .presented
@@ -95,7 +91,6 @@ extension AdsManager {
                     keywords: keywords,
                     featureID: requester.featureID,
                     slotRef: requester.slotRef,
-                    suppressAutoReload: suppress,
                     onColdLoad: onColdLoad
                 )
                 outcome = .presented
@@ -109,7 +104,6 @@ extension AdsManager {
                     keywords: keywords,
                     featureID: requester.featureID,
                     slotRef: requester.slotRef,
-                    suppressAutoReload: suppress,
                     onColdLoad: onColdLoad
                 )
                 outcome = earned ? .rewardEarned : .rewardNotEarned

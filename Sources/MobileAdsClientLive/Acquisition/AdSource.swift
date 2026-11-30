@@ -149,7 +149,7 @@ final class PooledAdSource<Ad: FullScreenPresentingAd & Sendable>: @unchecked Se
         }
         if let taken = pool.takeAnyVariant(forUnit: adUnitID) {
             log(
-                "show: FALLBACK · unit=\(adUnitID) · wanted=\(keywords) · served=\(taken.keywords) (reload on dismiss)"
+                "show: FALLBACK · unit=\(adUnitID) · wanted=\(keywords) · served=\(taken.keywords)"
             )
             return taken.ad
         }
